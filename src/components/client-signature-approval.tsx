@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { CheckCircle2, Download, Eraser, RotateCcw, ShieldCheck, XCircle } from "lucide-react";
+import { CheckCircle2, Download, Eraser, RotateCcw, ShieldCheck, X, XCircle } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent, PointerEvent as ReactPointerEvent } from "react";
 import { approveIssueAction, rejectIssueAction } from "@/app/inbox/actions";
@@ -21,7 +21,30 @@ function formatDayFirstDateTime(value: string | Date) {
   }).format(new Date(value));
 }
 
+function useClosePage() {
+  const [closeBlocked, setCloseBlocked] = useState(false);
+  function closePage() {
+    window.close();
+    // Browsers only allow script-opened tabs to close; if we're still here, ask the user to close it manually.
+    window.setTimeout(() => {
+      if (!window.closed) setCloseBlocked(true);
+    }, 300);
+  }
+  return { closeBlocked, closePage };
+}
+
+function ClosePageButton({ className = "" }: { className?: string }) {
+  const { closeBlocked, closePage } = useClosePage();
+  return (
+    <div className={className}>
+      <button type="button" onClick={closePage} className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50"><X size={15} /> Close</button>
+      {closeBlocked ? <p className="mt-2 text-[10px] leading-5 text-slate-500">Your browser blocked this action. Please close this tab manually.</p> : null}
+    </div>
+  );
+}
+
 export function ClientSignatureApproval({ approval }: { approval: ApprovalRecord }) {
+  const headerClose = useClosePage();
   const { ticket, token, workPhotoImage } = approval;
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const drawingRef = useRef(false);
@@ -257,7 +280,7 @@ export function ClientSignatureApproval({ approval }: { approval: ApprovalRecord
   }
 
   if (view === "expired") {
-    return <main className="grid min-h-screen place-items-center bg-slate-50 p-4"><section className="w-full max-w-md rounded-3xl border border-slate-200 bg-white p-6 text-center shadow-xl"><XCircle className="mx-auto text-amber-500" size={48} /><h1 className="mt-4 text-xl font-bold text-slate-900">This link has expired</h1><p className="mt-2 text-sm leading-6 text-slate-500">Ask the IT technician to generate a new approval QR.</p></section></main>;
+    return <main className="grid min-h-screen place-items-center bg-slate-50 p-4"><section className="w-full max-w-md rounded-3xl border border-slate-200 bg-white p-6 text-center shadow-xl"><XCircle className="mx-auto text-amber-500" size={48} /><h1 className="mt-4 text-xl font-bold text-slate-900">This link has expired</h1><p className="mt-2 text-sm leading-6 text-slate-500">Ask the IT technician to generate a new approval QR.</p><ClosePageButton className="mt-6" /></section></main>;
   }
 
   if (view === "approved" || view === "rejected") {
@@ -272,7 +295,8 @@ export function ClientSignatureApproval({ approval }: { approval: ApprovalRecord
           {approved && workPhotoImage ? <div className="mt-4 rounded-2xl border border-slate-200 p-4 text-left"><p className="text-[9px] font-bold uppercase tracking-wider text-slate-400">Work Photo</p><Image src={workPhotoImage} width={720} height={540} unoptimized alt="Service request work" className="mt-2 max-h-64 w-full rounded-xl object-contain" /></div> : null}
           {approved && signatureImage ? <div className="mt-4 rounded-2xl border border-slate-200 p-4 text-left"><p className="text-[9px] font-bold uppercase tracking-wider text-slate-400">Signature — {clientName}</p><Image src={signatureImage} width={280} height={120} unoptimized alt="Client signature" className="mt-2 h-24 w-full object-contain" /></div> : null}
           {approved ? <button onClick={downloadApprovalPdf} disabled={exportingPdf || !signatureImage} className="mt-5 inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#3157d5] text-xs font-semibold text-white disabled:bg-slate-300"><Download size={15} /> {exportingPdf ? "Generating PDF..." : "Download signed PDF"}</button> : null}
-          <p className="mt-5 text-[10px] leading-5 text-slate-400">You may close this page.</p>
+          <ClosePageButton className="mt-3" />
+          <p className="mt-4 text-[10px] leading-5 text-slate-400">You may close this page.</p>
         </section>
       </main>
     );
@@ -281,7 +305,7 @@ export function ClientSignatureApproval({ approval }: { approval: ApprovalRecord
   return (
     <main className="min-h-screen bg-slate-50 pb-8">
       <div className="bg-[#14213d] px-4 pb-10 pt-6 text-white">
-        <div className="mx-auto max-w-md"><div className="flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.16em] text-blue-200"><ShieldCheck size={15} /> Client Confirmation</div><h1 className="mt-3 text-2xl font-bold tracking-tight">Confirm IT work completion</h1><p className="mt-2 text-xs leading-5 text-slate-300">Review the issue information before submitting your decision.</p></div>
+        <div className="mx-auto max-w-md"><div className="flex items-center justify-between gap-2"><div className="flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.16em] text-blue-200"><ShieldCheck size={15} /> Client Confirmation</div><button type="button" onClick={headerClose.closePage} aria-label="Close page" className="grid size-9 place-items-center rounded-full bg-white/10 text-white hover:bg-white/20"><X size={18} /></button></div>{headerClose.closeBlocked ? <p className="mt-2 text-[10px] text-amber-200">Your browser blocked this action. Please close this tab manually.</p> : null}<h1 className="mt-3 text-2xl font-bold tracking-tight">Confirm IT work completion</h1><p className="mt-2 text-xs leading-5 text-slate-300">Review the issue information before submitting your decision.</p></div>
       </div>
 
       <div className="mx-auto -mt-5 max-w-md px-4">
